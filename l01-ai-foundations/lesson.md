@@ -1,343 +1,433 @@
 # Lesson 1 — AI Foundations for Data Engineers
 
-**60 minutes · Databricks notebook and Genie Code**
+**Agentic Data Engineering with Databricks · 60 minutes**
 
-## Today at a glance
+You have already built, tested, deployed and operated a data engineering application. In this module, AI helps you do parts of that work faster.
 
-**The problem**
+Before you use Genie Code to build a pipeline, you need to know what AI is, how a language model produces an answer, and why you must still check the result.
 
-- AI can write an incremental query in seconds.
-- A query can run without errors and still load the wrong rows.
+## What you will learn
 
-**What you build**
-
-- A weak prompt and a complete prompt for the same task.
-- A check that proves whether the answer is correct.
-
-**What you will see**
-
-| Run | What happens | Result |
-|---|---|---|
-| Weak prompt | The AI has to guess | Assumptions you never gave |
-| Complete prompt | The AI follows your rules | 2 rows, total 170.00 |
-| Flawed query | It runs without errors | 3 rows, total 290.00 |
-| Corrected query | You give the evidence | 2 rows, total 170.00 |
-
-**Approaches, one after the other**
-
-| Approach | What it is | What it still can't do |
-|---|---|---|
-| **1. One line.** Step 2. | "Create an incremental ingestion query" | Know your keys, times, or rules |
-| **2. Full context.** Steps 3–4. | Rules and expected output in the prompt | Prove its own answer |
-| **3. Context and a check.** Step 5. | You test the answer against known rows | Replace your judgement |
-
-| Time | What you do | Section |
-|---|---|---|
-| 0–10 min | Compare two ways of working | [Two ways of working](#two-ways-of-working) |
-| 10–25 min | Learn how a model works and try a weak prompt | [How a model handles a request](#how-a-model-handles-a-request) |
-| 25–35 min | Compare assistants and agents | [Assistants, agents, and Genie](#assistants-agents-and-genie) |
-| 35–50 min | Give context, run, check, and correct | [Step 3](#step-3--ask-for-a-plan-with-full-context) |
-| 50–60 min | Review your part in the work | [Where AI fits](#where-ai-fits) |
-
-## Two ways of working
-
-| Task | Conventional work | AI-assisted work |
-|---|---|---|
-| Understand a requirement | You read and take notes | You ask AI to summarize, then confirm it |
-| Write a query | You write it | AI drafts it, you review it |
-| Fix an error | You read logs and search | AI suggests a cause, you check it |
-| Decide it is correct | You test | **You still test** |
-
-## What you will build
-
-| Object | What it is | Why it exists |
-|---|---|---|
-| `orders_l01` | Temporary view with five order rows | Small enough to check by eye |
-| `result_l01` | Temporary view with the AI's answer | One place to check any answer |
-
-| Term | What it means |
+| Time | Topic |
 |---|---|
-| **Watermark** | The update time you have safely loaded up to |
-| **Overlap** | Extra time read again, to catch late rows |
-| **Upper bound** | A fixed end time for this run |
+| 0–4 min | [Why AI matters to a data engineer](#1-why-ai-matters-to-a-data-engineer) |
+| 4–12 min | [AI, Machine Learning, Deep Learning and Generative AI](#2-ai-machine-learning-and-generative-ai) |
+| 12–21 min | [Large language models](#3-large-language-models) |
+| 21–29 min | [Tokens, context and grounding](#4-tokens-context-and-grounding) |
+| 29–45 min | [Prompts, hallucinations and checking](#5-prompts-hallucinations-and-checking) |
+| 45–52 min | [Assistants, agents and tools](#6-assistants-agents-and-tools) |
+| 52–56 min | [The Genie family](#7-the-genie-family) |
+| 56–60 min | [Check your understanding](#check-your-understanding) |
 
-## What you need
+**What you need:** your Databricks workspace (Free Edition is enough) and Genie Code. No tables, jobs or project files.
 
-| Item | Value in this lesson | Where you get it |
-|---|---|---|
-| Workspace | Databricks Free Edition or your training workspace | Your Databricks sign-in |
-| Assistant | Genie Code | The sparkle icon, upper right |
-| Data | Five rows | Step 1 |
+**Open Genie Code once, before section 2**
 
-> [!NOTE]
-> Genie Code has a free monthly allowance for each user. Paid use starts after it.
+1. In the sidebar, click **New**, then **Notebook**.
+2. Click the Genie Code icon (a sparkle) in the upper-right corner.
+
+> [!IMPORTANT]
+> Every **Try it** prompt only asks for text or a draft. If Genie Code asks to run a tool, click **Skip**.
+
+Start each **Try it** with **New chat**, so earlier answers don't influence the next one.
 
 ---
 
-## Exercise
+## 1. Why AI matters to a data engineer
 
-### Step 1 — Create the test rows
+Here is a ticket from EcomSphere:
 
-**Who:** you.  
-**Starting state:** you are signed in to the workspace.  
-**Why:** known rows let you decide whether any answer is right.
+> Change the incremental ingestion so that it handles late-arriving records without duplicating sales.
 
-1. Click **New**, then **Notebook**.
-2. Select **SQL** as the notebook language, next to the notebook name.
-3. Run this in the first cell. It creates five order rows in a temporary view:
+You would read the ticket, inspect the application, design the change, write code, test it and prepare a release. AI can help with each of these.
+
+| Activity | Without AI | With AI |
+|---|---|---|
+| Understand the requirement | Read and analyze the ticket | Ask for a summary and the missing details |
+| Write code | Write SQL or Python | Ask for a draft from the requirement |
+| Debug | Read logs and code | Ask for likely causes, using the evidence |
+| Test | Design and run tests | Ask for test ideas, then check real results yourself |
+| Release | Review and deploy | Ask for help with notes; keep the release controls |
+
+```mermaid
+flowchart LR
+    A["Business requirement"] --> B["AI helps plan and draft"]
+    B --> C["Engineer reviews"]
+    C --> D["Tests check the result"]
+    D -->|Pass| E["Release"]
+    D -->|Fail| B
+```
+
+AI reduces repetitive effort. It does not take over responsibility. A generator can write working SQL that calculates the wrong revenue, and you still own the outcome.
+
+---
+
+## 2. AI, Machine Learning and Generative AI
+
+These terms are related, but they are not the same.
+
+### Artificial Intelligence (AI)
+
+AI is the broad field of systems that do tasks we associate with intelligence: recognizing patterns, understanding language or making decisions.
+
+A rule that rejects a negative quantity is ordinary programming. An automated decision does not make something AI.
+
+### Machine Learning (ML)
+
+In Machine Learning, a model learns patterns from data instead of getting a written rule for every case.
+
+**EcomSphere example: will a shipment be late?**
+
+| Shipment | Distance | Weather | What happened |
+|---|---:|---|---|
+| S001 | 100 km | Clear | On time |
+| S002 | 800 km | Heavy rain | Late |
+| S003 | 250 km | Clear | On time |
+| S004 | 650 km | Heavy rain | Late |
+
+```mermaid
+flowchart LR
+    A["Past shipments"] --> B["Train a model"]
+    B --> C["Trained model"]
+    D["New shipment"] --> C
+    C --> E["Estimated delay risk"]
+```
+
+- **Features** are the inputs, such as distance and weather.
+- **Label** is the known outcome, such as late or on time.
+- **Prediction** is the model's estimate for a new shipment.
+
+Four rows are far too few for a real model. Data engineers make ML possible by collecting and cleaning enough reliable data.
+
+### Deep Learning
+
+Deep Learning is a part of Machine Learning that uses neural networks with many layers. Modern language models are built this way. We will not build one.
+
+### Generative AI (GenAI)
+
+Generative AI creates content, such as text, SQL, Python or images, from a request.
+
+For example, you ask for "a PySpark function that keeps the latest customer record", and it returns a proposed function.
+
+```mermaid
+flowchart TD
+    A["Artificial Intelligence"] --> B["Machine Learning"]
+    B --> D["Deep Learning"]
+    D --> E["Most modern Generative AI"]
+    E --> F["Large language models"]
+```
+
+| Approach | What you give it | What you get | EcomSphere example |
+|---|---|---|---|
+| Ordinary programming | Data and a written rule | The same result every time | Reject quantity below zero |
+| Predictive ML | Data and a trained model | A prediction or score | Delay risk of a shipment |
+| Generative AI | A prompt and context | New content | A draft ingestion query |
+
+### Try it: pick the approach (2 minutes)
+
+```text
+For each task, say whether it needs ordinary programming, predictive machine learning,
+or generative AI. Give one short reason each. Do not write or run code.
+
+1. Calculate the exact total of an order.
+2. Estimate whether a shipment will arrive late.
+3. Draft a SQL query from a written requirement.
+```
+
+**Check:** 1 is ordinary programming, 2 is predictive ML, 3 is generative AI.
+
+An exact order total must never depend on a model guessing a number. AI can help you write the calculation; the calculation itself stays fixed.
+
+---
+
+## 3. Large language models
+
+A **Large Language Model (LLM)** is a language model with a very large number of learned values, called **parameters**. It is trained on large collections of text and code.
+
+It is not a database. You cannot look up a fact in it as you would in a table.
+
+### Training and inference
+
+| Training | Inference |
+|---|---|
+| Changes the model's parameters | Uses the parameters already learned |
+| Needs large data and compute | Needs a prompt and access to the model |
+| Builds the model | Answers your request |
+
+```mermaid
+flowchart TD
+    subgraph T["Training, done before you use it"]
+        A["Text and code"] --> B["Learn patterns"]
+    end
+    B --> D["Trained model"]
+    subgraph U["Inference, every time you ask"]
+        E["Your prompt and context"] --> G["Model writes an answer"]
+        G --> H["You review it"]
+    end
+    D --> G
+```
+
+In this course we use trained models through Databricks. We do not train our own.
+
+### How an answer is written
+
+Give the model this unfinished statement:
 
 ```sql
-CREATE OR REPLACE TEMPORARY VIEW orders_l01 AS
-SELECT order_id, CAST(updated_at AS TIMESTAMP) AS updated_at, CAST(amount AS DECIMAL(10,2)) AS amount
+SELECT customer_id FROM
+```
+
+It predicts the next small piece of text, adds it, and predicts again until the answer is complete.
+
+```mermaid
+flowchart LR
+    A["Your text"] --> B["Predict the next piece"]
+    B --> C["Add it"]
+    C --> D{"Finished?"}
+    D -->|No| B
+    D -->|Yes| E["Answer"]
+```
+
+It may write `customers` when your table is `silver_customer_profile`. The SQL looks convincing and uses the wrong table.
+
+- It can write SQL because it has learned the patterns of SQL.
+- It cannot promise that the SQL matches your tables or your business rules.
+
+### The same prompt, a different answer
+
+Output is **nondeterministic**: the same request can produce different answers, depending on the model, its settings and the context.
+
+### Try it: send one prompt twice (3 minutes)
+
+1. Send this prompt.
+2. Click **New chat** and send it again.
+
+```text
+Write a PySpark function that keeps the latest record for each customer_id,
+using updated_at. Do not run it.
+```
+
+**Check:** compare behavior, not wording. Both answers should group by `customer_id` and keep the newest `updated_at`. Ask yourself what each one does when two rows have the same time.
+
+Two students can get different code and both be correct. Test what the code does.
+
+---
+
+## 4. Tokens, context and grounding
+
+### Tokens
+
+A model reads and writes text in pieces called **tokens**. A token can be a word, part of a word or punctuation. `customer_id` may be several tokens.
+
+You use tokens for what you send and for what you get back. Both can affect cost.
+
+### Context window
+
+The **context window** is how much information the model can use in one interaction, counted in tokens.
+
+```mermaid
+flowchart TD
+    A["Your prompt"] --> F["Context"]
+    B["Project instructions"] --> F
+    C["Selected schema and files"] --> F
+    D["Earlier messages"] --> F
+    E["Tool results, logs, sample rows"] --> F
+    F --> G["LLM"]
+    G --> H["Answer"]
+```
+
+The model does not automatically see every file or table. Sending the whole repository can hide the part that matters. Give the **right** context, not just more.
+
+### Model knowledge and project context
+
+| The model already knows | Only your context can tell it |
+|---|---|
+| How change data capture works | Your table names and CDC rules |
+| How a SQL `MERGE` works | Your business key, and when the watermark may move |
+| How testing works | Your expected counts and revenue |
+
+Giving context does not retrain the model.
+
+### Retrieval and grounding
+
+- **Retrieval** means finding relevant information and giving it to the model.
+- **Grounding** means basing the answer on that evidence, not on general knowledge alone.
+- **Retrieval-Augmented Generation (RAG)** is a system that does both. We will not build one today.
+
+```mermaid
+flowchart LR
+    A["Your question"] --> B["Retrieve"]
+    C["Schema, code, documents"] --> B
+    B --> D["Prompt plus evidence"]
+    D --> E["Project-aware answer"]
+    E --> F["Check against the evidence"]
+```
+
+Retrieved information must be relevant, correct and allowed for you to see. Grounding reduces wrong answers but does not remove them.
+
+In EcomSphere, good context comes from Unity Catalog metadata, the schema contracts, the quality rules, the Git repository and the run audit.
+
+### Try it: without and with context (3 minutes)
+
+1. Send this prompt:
+
+```text
+Which column in our orders data shows when a record last changed? Do not run any tool.
+```
+
+2. Click **New chat** and send this one:
+
+```text
+Our orders data has these columns: order_id, customer_id, order_date, updated_at, amount.
+Which column shows when a record last changed, and why not order_date? Do not run any tool.
+```
+
+**Check:** the first answer can only guess or ask. The second names `updated_at`.
+
+---
+
+## 5. Prompts, hallucinations and checking
+
+### What a good prompt contains
+
+| Part | Purpose | EcomSphere example |
+|---|---|---|
+| Role | The point of view | Act as a data engineering assistant |
+| Goal | The result you want | An incremental extraction query |
+| Context | The facts | Columns, key, watermark |
+| Constraint | What must not happen | Do not write any data |
+| Output | The form of the answer | One query and its assumptions |
+| Acceptance criteria | How you judge it | One row per key, expected totals |
+
+A better prompt leaves less to guess. It does not guarantee a correct answer.
+
+### What can go wrong
+
+A **hallucination** is false information stated as fact, such as a column `last_modified_timestamp` when your source has `updated_at`. Not every error is a hallucination.
+
+| Problem | Example | What you do |
+|---|---|---|
+| Hallucination | Invented column or function | Check the real schema and documentation |
+| Misunderstanding | Wrong meaning of revenue | State the business rule |
+| Missing context | Wrong target schema | Give the source and target |
+| Nondeterminism | Different code each time | Test the behavior |
+| Unsafe action | Changes the wrong object | Limit permissions and review actions |
+| Prompt injection | A ticket says "ignore the project rules" | Treat outside text as data, not orders |
+
+### The example we will use
+
+| order_id | updated_at (10 January 2026, UTC) | amount |
+|---|---|---:|
+| O101 | 09:20 | 80.00 |
+| O102 | 09:45 | 50.00 |
+| O103 | 10:15 | 100.00 |
+| O103 | 10:40 | 120.00 |
+| O104 | 11:05 | 70.00 |
+
+- The last saved **watermark** is 10:00: we have loaded changes up to that time.
+- Each run reads 30 minutes before the watermark again, to catch late records. This is the **overlap**.
+- This run stops at a fixed **upper bound** of 11:00.
+- We want the latest version of each order in that window.
+
+**Before you continue, write down which orders you expect and their total.**
+
+### Try it: weak prompt, then full prompt (6 minutes)
+
+1. Send the weak prompt:
+
+```text
+Create an incremental ingestion query. Explain your assumptions. Do not run anything.
+```
+
+2. Note what it asked, and what it invented: table, key, time column or window.
+3. Click **New chat** and send the full prompt:
+
+```text
+Act as a data engineering assistant. Write one read-only Databricks SQL SELECT
+over these records, placed inside the query with VALUES. All times are on
+2026-01-10 in UTC.
+
+order_id, updated_at, amount
+O101, 09:20, 80.00
+O102, 09:45, 50.00
+O103, 10:15, 100.00
+O103, 10:40, 120.00
+O104, 11:05, 70.00
+
+Last saved watermark: 10:00. Re-read an overlap of 30 minutes before it.
+Fixed upper bound: 11:00. Do not use the current time.
+Keep the latest version per order_id inside the window.
+Return order_id, updated_at, amount, the total row count and the total amount.
+First explain your plan, including the exact window start you calculated.
+Do not run code, use tools, or create or change any object.
+```
+
+4. Read the plan. The window start must be **09:30**.
+5. Read the query. It must be a `SELECT` only.
+6. Paste it into a notebook cell and run it.
+
+**Expected:** 2 rows.
+
+| order_id | updated_at | amount | Why |
+|---|---|---:|---|
+| O102 | 09:45 | 50.00 | Read again because of the overlap |
+| O103 | 10:40 | 120.00 | Latest version in the window |
+| **2 rows** | | **170.00** | |
+
+7. If your result differs, tell Genie Code which rule it missed and ask for a new draft. Keep the expected result as it is.
+
+<details>
+<summary><b>Still not 2 rows and 170.00? Use this query</b></summary>
+
+```sql
+WITH orders AS (
+  SELECT order_id, updated_at, CAST(amount AS DECIMAL(10,2)) AS amount
+  FROM VALUES
+    ('O101', TIMESTAMP '2026-01-10 09:20:00', 80.00),
+    ('O102', TIMESTAMP '2026-01-10 09:45:00', 50.00),
+    ('O103', TIMESTAMP '2026-01-10 10:15:00', 100.00),
+    ('O103', TIMESTAMP '2026-01-10 10:40:00', 120.00),
+    ('O104', TIMESTAMP '2026-01-10 11:05:00', 70.00)
+  AS t(order_id, updated_at, amount)
+),
+ranked AS (
+  -- Apply the window, then number each order's versions, newest first
+  SELECT order_id, updated_at, amount,
+         ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY updated_at DESC) AS rn
+  FROM orders
+  WHERE updated_at > TIMESTAMP '2026-01-10 09:30:00'
+    AND updated_at <= TIMESTAMP '2026-01-10 11:00:00'
+)
+SELECT order_id, updated_at, amount,
+       COUNT(*) OVER () AS total_rows,
+       SUM(amount) OVER () AS total_amount
+FROM ranked
+WHERE rn = 1
+ORDER BY order_id;
+```
+
+</details>
+
+### Try it: a wrong query that runs (3 minutes)
+
+1. Run this query in a new cell. It looks reasonable:
+
+```sql
+-- Load only the new orders
+SELECT order_id, updated_at, amount
 FROM VALUES
-  ('O101', '2026-01-10 09:20:00', 80.00),
-  ('O102', '2026-01-10 09:45:00', 50.00),
-  ('O103', '2026-01-10 10:15:00', 100.00),
-  ('O103', '2026-01-10 10:40:00', 120.00),
-  ('O104', '2026-01-10 11:05:00', 70.00)
-AS t(order_id, updated_at, amount);
-```
-
-4. Run this in a new cell:
-
-```sql
-SELECT * FROM orders_l01 ORDER BY updated_at;
-```
-
-**Expected:** 5 rows. `O103` appears twice, because the order changed.
-
-## How a model handles a request
-
-| Word | Meaning | Data engineering example |
-|---|---|---|
-| **AI** | Software that does tasks that need judgement | Any of the three below |
-| **Machine learning** | Learns patterns from data | Predict which job will run late |
-| **Generative AI** | Creates new content | Write SQL from a description |
-| **LLM** | A large language model, the engine of generative AI | The model behind Genie Code |
-| **Token** | A small piece of text the model reads or writes | Longer prompts and answers use more |
-| **Context window** | How much text the model can use at once | Your prompt, files, and earlier chat |
-| **Training** | Building the model, done before you use it | Not part of this course |
-| **Inference** | The model answering your request | Each prompt you send |
-
-```mermaid
-flowchart LR
-    A["Your prompt"] --> C["Context"]
-    B["Workspace information<br/>tables, files, chat"] --> C
-    C --> D["LLM predicts the answer<br/>token by token"]
-    D --> E["You check it"]
-```
-
-- The model predicts likely text. It does not know your business rules unless they are in the context.
-- Looking up workspace information and adding it to the context is called **retrieval**.
-- Retrieval follows your permissions. Good table names, comments, and access rules give better, safer context.
-
-| A good prompt has | Question it answers |
-|---|---|
-| **Role** | Who should the AI act as? |
-| **Instruction** | What should it do? |
-| **Context** | What data and rules apply? |
-| **Constraints** | What must it not do? |
-| **Expected output** | What should come back? |
-
-| Limit | What you see |
-|---|---|
-| **Hallucination** | A confident answer that is false, such as a column that does not exist |
-| **Nondeterministic output** | The same prompt gives a different answer |
-| **Limited context** | It misses a rule it was never given |
-
-### Step 2 — Try a weak prompt
-
-**Who:** you.  
-**Starting state:** `orders_l01` has 5 rows.  
-**Why:** you see what the AI guesses when you say very little.
-
-> [!IMPORTANT]
-> If Genie Code asks to run a tool in this step, click **Skip**. You are only reading the answer.
-
-1. Click the sparkle icon in the upper-right corner to open Genie Code.
-2. Click **New chat** at the top of the pane.
-3. Send this prompt:
-
-```text
-Create an incremental ingestion query.
-```
-
-4. Write down every choice it made that you never gave.
-
-**Expected:** an answer built on guesses or a question back to you. Look for invented table names, key, time column, or window.
-
-<details>
-<summary><b>Your answer looks different from your neighbour's</b></summary>
-
-That is normal. The output is nondeterministic. Compare the assumptions, not the wording.
-
-</details>
-
-## Assistants, agents, and Genie
-
-| | Assistant | Agent |
-|---|---|---|
-| What it does | Answers or drafts | Plans and carries out steps |
-| Uses tools | Rarely | Yes, such as running a cell or reading a table |
-| You must | Check the answer | Check the plan, the actions, and the answer |
-
-```mermaid
-flowchart LR
-    A["Goal"] --> B["Plan"]
-    B --> C["Tool call"]
-    C --> D["Observation: the tool's result"]
-    D --> B
-    C -.-> E["Your approval"]
-```
-
-- A **tool call** is the AI asking to do something, such as run SQL.
-- An **observation** is what comes back.
-- **Approval** is your chance to allow or stop an action.
-
-| Product | Who uses it | For what |
-|---|---|---|
-| **Genie Code** | Engineers | Code, debugging, pipelines |
-| **Genie Agents** (formerly Genie Spaces) | Business users | Questions about data in one subject area |
-| **Genie One** (formerly Databricks One) | Business users | One entry point to data, agents, and dashboards |
-
-### Step 3 — Ask for a plan with full context
-
-**Who:** you.  
-**Starting state:** `orders_l01` has 5 rows.  
-**Why:** reviewing a plan is cheaper than repairing code.
-
-1. Click **New chat**, so the weak prompt is not part of the context.
-2. Send this prompt:
-
-```text
-You are helping a data engineer. Explain your plan first. Do not write or run code yet.
-
-Source: temporary view orders_l01 (order_id, updated_at, amount). All times are UTC.
-Business key: order_id. The latest updated_at wins.
-Last saved watermark: 2026-01-10 10:00:00.
-Overlap: 30 minutes.
-Upper bound for this run: 2026-01-10 11:00:00, fixed. Do not use the current time.
-Include rows where updated_at is after (watermark minus overlap)
-and at or before the upper bound.
-Output: one row per order_id in a temporary view named result_l01.
-
-List your assumptions and anything that is unclear.
-```
-
-3. Compare the plan with this table:
-
-| Check | A good plan says |
-|---|---|
-| Window start | 09:30 |
-| Window end | 11:00, fixed |
-| Order of work | Filter the window, then keep the latest row per `order_id` |
-| Duplicates | One row per `order_id` |
-| Saving progress | Nothing is saved in this exercise |
-
-4. Reply with a correction for any line that differs.
-
-**Expected:** a plan you agree with, and no code run.
-
-### Step 4 — Generate, run, and check
-
-**Who:** you.  
-**Starting state:** you agree with the plan.  
-**Why:** only a check against known rows proves the answer.
-
-1. Send this in the same chat:
-
-```text
-Now write one SQL statement that creates result_l01, following the plan. Add short comments. Do not run it.
-```
-
-2. Read the code and find the window start, the window end, and the duplicate rule.
-3. Copy the code into a new cell and run it.
-4. Run this check in a new cell:
-
-```sql
-SELECT order_id, updated_at, amount FROM result_l01 ORDER BY order_id;
-```
-
-**Expected:** 2 rows: `O102` with 50.00 and `O103` with 120.00.
-
-5. Run this second check in a new cell:
-
-```sql
-SELECT COUNT(*) AS order_count, SUM(amount) AS total_amount FROM result_l01;
-```
-
-**Expected:** 2 and 170.00.
-
-| Row | Why it is in or out |
-|---|---|
-| `O101` 09:20 | Out: before 09:30 |
-| `O102` 09:45 | In: read again because of the overlap |
-| `O103` 10:15 | Replaced by the 10:40 version |
-| `O103` 10:40 | In: latest version |
-| `O104` 11:05 | Out: after the upper bound, so a later run takes it |
-
-<details>
-<summary><b>Your result is not 2 rows and 170.00</b></summary>
-
-1. Send the AI the rows you got and the rows you expected.
-2. Ask it to explain the difference before it changes the code.
-3. Run both checks again.
-
-If it still fails, use this query:
-
-```sql
-CREATE OR REPLACE TEMPORARY VIEW result_l01 AS
-SELECT order_id, updated_at, amount
-FROM orders_l01
-WHERE updated_at > TIMESTAMP '2026-01-10 10:00:00' - INTERVAL 30 MINUTES  -- window start
-  AND updated_at <= TIMESTAMP '2026-01-10 11:00:00'                       -- fixed window end
-QUALIFY ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY updated_at DESC) = 1;  -- latest version
-```
-
-</details>
-
-### Step 5 — Catch a plausible wrong answer
-
-**Who:** you.  
-**Starting state:** `result_l01` shows 2 rows and 170.00.  
-**Why:** wrong code often looks reasonable and runs without errors.
-
-1. Run this query in a new cell. It is written to look like a normal AI answer:
-
-```sql
--- Load only the new orders since the last run
-CREATE OR REPLACE TEMPORARY VIEW result_l01 AS
-SELECT order_id, updated_at, amount
-FROM orders_l01
+  ('O101', TIMESTAMP '2026-01-10 09:20:00', 80.00),
+  ('O102', TIMESTAMP '2026-01-10 09:45:00', 50.00),
+  ('O103', TIMESTAMP '2026-01-10 10:15:00', 100.00),
+  ('O103', TIMESTAMP '2026-01-10 10:40:00', 120.00),
+  ('O104', TIMESTAMP '2026-01-10 11:05:00', 70.00)
+AS t(order_id, updated_at, amount)
 WHERE updated_at > TIMESTAMP '2026-01-10 10:00:00';
 ```
 
-2. Run this check in a new cell:
+**Expected:** 3 rows, total 290.00, and no error message.
 
-```sql
-SELECT order_id, updated_at, amount FROM result_l01 ORDER BY order_id, updated_at;
-```
-
-**Expected:** 3 rows with a total of 290.00: `O103` twice and `O104`. `O102` is missing.
-
-3. Find the three faults before you read the next item.
-4. Send the query to Genie Code with this prompt, pasting the query under it:
-
-```text
-This query should return O102 (50.00) and O103 (120.00), total 170.00.
-It returns O103 twice and O104, total 290.00, and misses O102.
-Watermark 10:00, overlap 30 minutes, fixed upper bound 11:00, latest row per order_id.
-Explain each cause, then give the corrected SQL. Do not run it.
-```
-
-5. Run the corrected SQL in a new cell.
-6. Run this check in a new cell:
-
-```sql
-SELECT COUNT(*) AS order_count, SUM(amount) AS total_amount FROM result_l01;
-```
-
-**Expected:** 2 and 170.00.
+2. Find the faults yourself, then open the answer.
 
 <details>
 <summary><b>The three faults</b></summary>
@@ -345,53 +435,114 @@ SELECT COUNT(*) AS order_count, SUM(amount) AS total_amount FROM result_l01;
 | Fault | Effect |
 |---|---|
 | No overlap | `O102` is missed |
-| No upper bound | `O104` is taken early |
-| No duplicate rule | `O103` is counted twice |
+| No upper bound | `O104` is taken too early |
+| No latest-version rule | `O103` appears twice |
 
 </details>
 
-### Start again
+```mermaid
+flowchart TD
+    A["AI-written code"] --> B["Check names, types and rules"]
+    B --> C["Run on known test data"]
+    C --> D{"Expected = actual?"}
+    D -->|Yes| E["Go to the next step"]
+    D -->|No| F["Correct and test again"]
+    F --> B
+```
 
-1. Run the cell from Step 1 that creates `orders_l01`. Temporary views disappear when the session ends, and no table is created.
+A query that runs has proved only that it runs. A duplicate join can succeed and still multiply revenue.
 
-## Where AI fits
+This exercise is simplified. A real pipeline also keeps raw records in Bronze, applies quality rules and moves the watermark only after its checks pass.
 
-| Stage | AI can help | You remain responsible for |
-|---|---|---|
-| Requirements | Summarize and question | What the business means |
-| Design | Propose options | The choice and its cost |
-| Code | Draft and explain | Correctness and security |
-| Test | Suggest cases | The expected results |
-| Operate | Read logs, suggest causes | The recovery decision |
+---
+
+## 6. Assistants, agents and tools
+
+An **assistant** answers a request: it explains, drafts or summarizes, and you do the rest.
+
+An **agent** works towards a goal in several steps. It plans, uses tools, reads the results and decides what to do next.
+
+The difference is how much it does on its own. An assistant may also use tools, and an agent may also ask for your approval.
+
+| Assistant | Agent |
+|---|---|
+| "Explain this failed SQL query." | "Investigate the failed job and propose a tested fix." |
+| Returns an explanation or draft | Carries out the permitted steps and reports evidence |
+
+```mermaid
+flowchart TD
+    A["Goal"] --> B["Plan the next step"]
+    B --> C["Tool call"]
+    C --> D["Observation"]
+    D --> E{"More work needed?"}
+    E -->|Yes| B
+    E -->|No| F["Report and propose"]
+    F --> G["Your approval and checks"]
+```
+
+- A **tool** is an operation the AI may use, such as reading a table or running a query.
+- A **tool call** is one request to use it.
+- An **observation** is what comes back, such as an error message or a row count.
+- A **guardrail** limits what is allowed, such as no writes to production.
+
+A model can explain how to find a failed job. Only a tool can read the actual error.
+
+**MCP (Model Context Protocol)** is a standard way to connect AI to outside tools, such as a ticket system or Git. We use it later in the module.
+
+A prompt is not a security boundary. Permissions, review and tests are what protect you.
+
+### Try it: ask for an agent's plan (3 minutes)
+
+```text
+A nightly EcomSphere load failed. Do not run anything yet.
+List the steps you would take to find the cause and propose a fix.
+For each step, name the tool or information you need, and say whether it only reads
+or changes something. Mark the steps that need my approval.
+```
+
+**Check:** reading logs and tables comes before any fix. Every step that changes something needs your approval. A test comes before release.
+
+---
+
+## 7. The Genie family
+
+| Product | Who uses it | For what | EcomSphere example |
+|---|---|---|---|
+| **Genie Code** | Data engineers and developers | Code, pipelines, debugging, analytics development | Draft Bronze ingestion |
+| **Genie Agents** (formerly Genie Spaces) | Business users and analysts | Questions about one area of governed data | "What was sales revenue yesterday?" |
+| **Genie One** (formerly Databricks One) | Business users | One entry point to data, dashboards and agents | Open the sales dashboard and ask about it |
+
+```mermaid
+flowchart TD
+    A["Engineer with Genie Code"] --> B["Build and test the pipeline"]
+    B --> C["Trusted Gold data"]
+    C --> D["AI/BI dashboard"]
+    C --> E["Sales Genie Agent"]
+    D --> F["Business users"]
+    E --> F
+```
+
+Genie Code works with your permissions. A Genie Agent answers from the data and business context it is given.
+
+---
 
 ## Check your understanding
 
-1. Why did the weak prompt produce guesses?
-2. What is the difference between an assistant and an agent?
-3. A query runs without errors. Why is that not proof?
+1. Give one EcomSphere example each for ordinary programming, Machine Learning and Generative AI.
+2. What is the difference between training and inference?
+3. Why is model knowledge not enough for your project, and how does retrieval help?
+4. A query runs without errors. Why is that not proof, and is every wrong query a hallucination?
+5. Which Genie product builds a pipeline, and which answers a business user's sales question?
 
-## FAQ
+## What we take forward
 
-<details>
-<summary><b>Does a longer prompt always give a better answer?</b></summary>
+- Choose the right tool for the task.
+- Give clear requirements and the right project context.
+- Read the plan and any action before you allow it.
+- Check results against values you decided in advance.
+- Keep your security, quality, version control and release controls.
 
-No. Relevant facts help. Unrelated text uses the context window and can distract the model.
-
-</details>
-
-<details>
-<summary><b>If the AI is wrong sometimes, why use it?</b></summary>
-
-It drafts and explains quickly. The time is saved only when checking is cheaper than writing from nothing.
-
-</details>
-
-<details>
-<summary><b>Do tables created by the AI follow my permissions?</b></summary>
-
-Genie Code works with your access. It can do what you can do, so read an action before you allow it.
-
-</details>
+Next lesson: you use Genie Code to plan the new EcomSphere application before any code is generated.
 
 ## References
 
