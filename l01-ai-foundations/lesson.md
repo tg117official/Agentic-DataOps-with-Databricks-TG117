@@ -1,548 +1,595 @@
-# Lesson 1 — Databricks Genie and AI Foundations
+# Lesson 1 — AI Foundations and Databricks Genie
 
 **Agentic Data Engineering with Databricks | 60 minutes**
 
-> How does a message written in plain English become code, a query, or even a series of actions inside Databricks?
+> How can AI help a data engineer write code, understand business requirements, investigate failures and work with actual business data?
 
-Today we will explore Genie Code first, then understand the AI concepts behind it through small examples. We do not need to build a data pipeline or use an existing project.
+## Learning path
 
-## Today's learning path
-
-| Time | Topic |
+| Time | Concepts |
 |---|---|
-| 0–8 min | [Meet the Genie family and try Genie Code](#1-meet-the-databricks-genie-family) |
-| 8–16 min | [AI, ML, Deep Learning and Generative AI](#2-understand-the-ai-terminology) |
-| 16–25 min | [LLMs, training, inference and tokens](#3-how-does-an-llm-generate-an-answer) |
-| 25–36 min | [Context, retrieval and grounding](#4-why-does-context-matter) |
-| 36–47 min | [Prompts, hallucinations and verification](#5-how-do-we-get-a-reliable-answer) |
-| 47–56 min | [Assistants, agents, tools and MCP](#6-from-an-ai-answer-to-an-ai-agent) |
-| 56–60 min | [Review](#7-check-your-understanding) |
+| 0–5 min | [Artificial Intelligence, Machine Learning and Generative AI](#1-artificial-intelligence-machine-learning-and-generative-ai) |
+| 5–15 min | [LLMs, training, inference and tokens](#2-large-language-models-llms) |
+| 15–25 min | [Prompt, context, context window and grounding](#3-prompts-context-and-grounding) |
+| 25–32 min | [Hallucination, nondeterminism and verification](#4-hallucination-nondeterminism-and-verification) |
+| 32–40 min | [AI assistants, agents, planning and tools](#5-ai-assistants-ai-agents-and-tools) |
+| 40–45 min | [Business context and data access](#6-business-context-and-data-access) |
+| 45–57 min | [Databricks Genie family and Genie Code](#7-databricks-genie) |
+| 57–60 min | [Knowledge assessment](#8-check-your-understanding) |
 
-**What you need:** A Databricks learning workspace with Genie Code available, and one scratch notebook. No source systems, tables, jobs, Git repository or previous exercise is required. Free Edition can be used where these features and compute are available; availability and usage limits may vary.
+**What you need**
 
----
+- ChatGPT, Gemini or Claude for the first part. Choose one.
+- A Databricks learning workspace with Genie Code and available compute for the final activity.
+- One small synthetic orders table. Prepare it before the lesson using the [setup in section 7.2](#72-prepare-the-sample-table).
+- No EcomSphere repository or previous project is required.
 
-## 1. Meet the Databricks Genie family
-
-Databricks has AI experiences for different types of users.
-
-```mermaid
-flowchart TD
-    G["Databricks Genie family"] --> C["Genie Code<br/>Build and troubleshoot"]
-    G --> A["Genie Agents<br/>Ask questions about a data domain"]
-    G --> O["Genie One<br/>Find and use business data and AI"]
-    C --> E["Data engineer or developer"]
-    A --> B["Business user or analyst"]
-    O --> M["Business user"]
-```
-
-| Experience | What it helps with | Example request |
-|---|---|---|
-| **Genie Code** | Writing, explaining, debugging and generating technical work, including pipelines | "Explain this Python error." |
-| **Genie Agents** (formerly Genie Spaces) | Natural-language questions about a configured business domain and its governed data | "Which department had the highest expenses last month?" |
-| **Genie One** (formerly Databricks One) | A business-friendly entry point to discover and use shared data, dashboards, apps and AI agents | "Find the finance dashboard and explain the latest numbers." |
-
-A Genie Agent is configured with relevant data, business definitions and example queries. Genie One helps users find and interact with suitable assets. Genie Code is the experience we will focus on when developing and operating data engineering applications.
-
-### 1.1 Open Genie Code
-
-1. Open your Databricks workspace.
-2. Create a scratch notebook using **New → Notebook**.
-3. Click the **Genie Code** icon in the upper-right corner to open its chat pane.
-4. In the pane, open **More → Settings → Actions** and choose **Ask first** instead of Auto-approve. Check that no tool has an always-allow override.
-5. Use **New chat** for comparisons that need independent context. When the AI requests an action during a text-only example, choose **Skip**.
-
-> **Keep this notebook isolated.** Use only the small synthetic examples from this lesson. For text-only requests, skip any proposed tool action. Do not allow workspace file edits, writes, job changes or access to real data. If you cannot turn on **Ask first**, read the prompts and expected answers without sending them.
-
-### 1.2 Try it — our first interaction
-
-Paste this into Genie Code:
-
-```text
-Explain the following SQL expression in simple English:
-SELECT 10 + 5 AS total;
-
-Show the expected output. Do not execute code or use tools.
-```
-
-**Expected meaning:** the expression adds 10 and 5 and returns one row called `total`, with the value **15**.
-
-We have just interacted with an AI product. The response comes from a model that processes our text and generates an answer.
-
-```mermaid
-flowchart LR
-    U["Your request"] --> G["Genie Code"]
-    G --> L["Language model"]
-    L --> G
-    G --> R["Answer or proposed action"]
-```
-
-**Important distinction:** Genie Code is an application that uses AI models and can connect them to workspace capabilities. It is not itself the underlying language model. A model generates an answer; the surrounding application can also retrieve context, use tools and manage approvals.
-
-If you don't have Genie Code, read the prompt and the expected meaning. You can still follow the lesson.
+Use only the synthetic data in this lesson. Use a fresh chat when comparing prompts, and do not send company data, credentials, real job logs or private code to an unapproved AI service.
 
 ---
 
-## 2. Understand the AI terminology
+## 1. Artificial Intelligence, Machine Learning and Generative AI
 
-### 2.1 AI, Machine Learning, Deep Learning and Generative AI
+### The concepts
 
-These terms describe related ideas, not four separate technologies that must be used together.
-
-| Term | Simple meaning | Example |
+| Concept | What is it? | Why use it? |
 |---|---|---|
-| **Artificial Intelligence (AI)** | The broad area of making computer systems perform tasks associated with intelligence | Recognizing an image or understanding a question |
-| **Machine Learning (ML)** | Learning patterns from examples rather than writing a rule for every situation | Estimating whether a message is spam |
-| **Deep Learning** | A type of ML that uses neural networks with multiple layers to learn complex patterns | Recognizing handwritten characters |
-| **Generative AI (GenAI)** | Creating content such as text, images or code | Producing a Python function from an English request |
-| **Large Language Model (LLM)** | A model trained to process and generate language | Explaining code or generating a SQL query |
+| **Artificial Intelligence (AI)** | The broad field of systems that perform tasks associated with human intelligence. | Understand language, recognize patterns or support decisions. |
+| **Machine Learning (ML)** | A part of AI in which a model learns patterns from data. | Predict an outcome using past observations. |
+| **Deep Learning** | A type of ML using neural networks with multiple layers. | Learn more complex patterns, such as those in text or images. |
+| **Generative AI (GenAI)** | AI that produces content such as text, images or code. | Generate or explain a SQL query, Python function or report. |
+
+An ordinary program follows explicitly written rules. A predictive ML model learns patterns and estimates an outcome. Generative AI produces content based on its inputs.
 
 ```mermaid
 flowchart TD
     A["Artificial Intelligence"] --> B["Machine Learning"]
     A --> C["Other AI approaches"]
     B --> D["Deep Learning"]
-    B --> E["Other learning approaches"]
-    D --> F["Many modern Generative AI models"]
-    F --> H["Generative LLMs"]
-    F --> I["Image and other generation models"]
+    D --> E["Many modern Generative AI models"]
+    E --> F["Generative language models"]
+    E --> G["Image and other generation models"]
 ```
 
-This is a simplified view of modern AI. Generative AI describes what a model does, not just its architecture. Not every deep learning model generates content; not every AI system learns from data.
+This is a simplified view: Generative AI describes a capability, not a single architecture. Not all deep learning models generate content.
 
-### 2.2 How is Machine Learning different from programming?
+### Activity — choose the right approach
 
-Imagine classifying incoming messages.
+Paste this prompt into your AI chat:
 
-| Ordinary programming | Machine Learning |
+```text
+For each task, identify whether ordinary programming, predictive
+machine learning, or generative AI is the most appropriate approach.
+Give one short reason per task.
+
+1. Calculate the total amount of completed orders.
+2. Predict whether a delivery will be late using historical deliveries.
+3. Write a SQL query from a description of a business requirement.
+
+Do not execute code or use external tools.
+```
+
+**Expected observations**
+
+| Task | Appropriate approach |
 |---|---|
-| A developer writes an explicit rule: flag messages containing particular words. | A model learns patterns from examples of spam and normal messages. |
-| The rule decides the result. | The trained model estimates the result for new messages. |
+| Calculate the total | Ordinary programming / SQL |
+| Predict delivery delay | Predictive ML |
+| Draft SQL | Generative AI |
 
-```mermaid
-flowchart LR
-    A["Historical messages + known labels"] --> B["Training"]
-    B --> C["Trained model"]
-    D["New message"] --> C
-    C --> E["Spam risk / prediction"]
-```
-
-The historical messages are the input data. A **label** is the known class, such as spam or not spam. A **prediction** is the result the model estimates for a new message.
-
-### 2.3 Choose the appropriate approach
-
-| Requirement | Suitable approach | Reason |
-|---|---|---|
-| Calculate the exact average of a list of numbers | Ordinary programming or SQL | There is an exact calculation |
-| Estimate whether a machine is likely to fail tomorrow | Predictive ML | The future outcome is uncertain; past patterns may help |
-| Draft a Python script to calculate an average | Generative AI | We want new code from a written request |
-
-**Think about it:** AI can draft the code that calculates an average. Once approved, the calculation itself should run as ordinary, deterministic code.
-
-We will use already-trained language models throughout this module. Training a predictive model or a neural network is not today's objective.
+**Data engineering relevance:** AI can generate the query. Once the query is approved, SQL performs the calculation using the agreed business rule. We do not ask an LLM to guess the correct revenue.
 
 ---
 
-## 3. How does an LLM generate an answer?
+## 2. Large Language Models (LLMs)
 
-An LLM learns language and code patterns from large collections of training data. What it learns is represented through internal numerical values called **parameters**.
+### 2.1 LLM, training and inference
 
-It is not a database containing every fact in an accurately indexed table.
-
-### 3.1 Training vs inference
-
-```mermaid
-flowchart TD
-    A["Large collection of training data"] --> B["Learn patterns and adjust parameters"]
-    B --> C["Trained LLM"]
-    D["Your prompt and context"] --> E["Inference"]
-    C --> E
-    E --> F["Generated answer"]
-```
-
-| | Training | Inference |
-|---|---|---|
-| **Purpose** | Learn or adapt a model | Use an existing trained model |
-| **What happens** | Model parameters are adjusted | The model processes input and generates output |
-| **Example** | Learning SQL patterns from many code examples | Explaining the SQL query you send today |
-
-When Genie Code sends a request to a trained language model, that is inference. Giving it a new instruction does not normally retrain the underlying model.
-
-### 3.2 Tokens and next-token prediction
-
-Models process pieces of text called **tokens**. A token can be a word, part of a word, punctuation or another fragment.
-
-For example, the identifier `device_id` might be split into several tokens. Exact tokenization depends on the model.
-
-Modern generative LLMs commonly produce text by predicting one token at a time, using the input and the tokens already generated.
+- **Large Language Model (LLM):** A model trained to process language and, in modern generative LLMs, produce text or code. Examples include the language models used by ChatGPT, Gemini and Claude.
+- **Training:** Learning patterns from training data by adjusting internal numerical values called parameters.
+- **Inference:** Using the already-trained model to produce an answer for a new request.
 
 ```mermaid
 flowchart LR
-    A["SELECT COUNT"] --> B["Predict next token"]
-    B --> C["Append token"]
-    C --> D{"Answer complete?"}
+    A["Training data"] --> B["Training"]
+    B --> C["Trained model"]
+    D["New prompt"] --> E["Inference"]
+    C --> E
+    E --> F["Generated response"]
+```
+
+Giving an LLM a new prompt does not normally retrain its parameters. We are using inference.
+
+**AI application vs model:** ChatGPT and Genie Code are applications that use AI models. Applications can add features such as chat history, file access, retrieval and tool execution. The underlying model is one part of that system.
+
+### 2.2 Tokens and response generation
+
+A **token** is a small unit of text processed by a language model. It may be a word, part of a word, punctuation or another fragment.
+
+For example, `order_id` may be split into several tokens. Exact tokenization depends on the model.
+
+- **Input tokens:** Text and other information supplied to the model.
+- **Output tokens:** Text generated by the model.
+
+Tokens matter because they determine how much text the model can process and may affect usage costs.
+
+Modern generative LLMs commonly generate responses by predicting and adding the next token, then repeating the process.
+
+```mermaid
+flowchart LR
+    A["SELECT"] --> B["Predict next token"]
+    B --> C["Add token to response"]
+    C --> D{"Finished?"}
     D -->|No| B
     D -->|Yes| E["Generated SQL"]
 ```
 
-A possible completion is `SELECT COUNT(*) FROM devices;`. It looks like SQL, but we have not supplied a real table definition. The table name may be only an assumption.
+### Activity — explain and modify existing code
 
-**Input tokens** are processed from your request and available context. **Output tokens** are generated by the model. They affect usage and may affect cost, depending on the service.
+We have a small PySpark DataFrame called `orders`. The following code calculates the sum of the amount column.
 
-### 3.3 Try it — why can responses differ?
+```python
+from pyspark.sql import functions as F
 
-Start a new Genie Code chat and send this request. Then send it again in another new chat.
-
-```text
-Explain the difference between COUNT(*) and COUNT(DISTINCT device_id)
-in two short sentences. Give no code and do not use tools.
+result = orders.agg(F.sum("amount").alias("total_amount"))
 ```
 
-**Expected idea:** `COUNT(*)` counts rows; `COUNT(DISTINCT device_id)` counts unique, non-null device IDs.
-
-The two answers may use different words, examples or structure. They may also be the same. **Nondeterminism** means output can vary even when the user sends the same prompt, depending on the model, context and generation settings.
-
-For engineering work, compare whether the responses are correct, not whether their wording matches.
-
----
-
-## 4. Why does context matter?
-
-### 4.1 Prompt vs context
-
-- **Prompt:** What you ask or instruct the AI to do.
-- **Context:** Relevant information available to the model while it works on your request.
-
-Consider this small example. The table below is fictional; it does not exist in your workspace.
-
-| Table | Column | Meaning |
-|---|---|---|
-| `lab_sensor_202` | `device_id` | Identifier of a device |
-| `lab_sensor_202` | `reading_clock_utc` | Time when the measurement was recorded |
-| `lab_sensor_202` | `temperature_c` | Temperature in Celsius |
-
-### Try it — with and without context
-
-Open a new chat for each prompt.
-
-**Prompt A — missing context**
-
-```text
-In a fictional table called lab_sensor_202, which column records
-the measurement time? If you do not have the schema, say so.
-Do not search or use tools.
-```
-
-The supplied prompt does not provide sufficient evidence. The model could ask for details, state its uncertainty or guess.
-
-**Prompt B — context provided**
-
-```text
-This is a fictional table called lab_sensor_202.
-device_id: identifier of a device
-reading_clock_utc: time when the measurement was recorded
-temperature_c: temperature in Celsius
-
-Which column records the measurement time? Use only this definition
-and do not use tools.
-```
-
-**Expected answer:** `reading_clock_utc`.
-
-| What changed? | What did not change? |
-|---|---|
-| The model received the relevant schema and descriptions. | The underlying model did not need to be retrained. |
-
-### 4.2 Context window
-
-The **context window** is the amount of information a model can process for a request, measured in tokens. The available budget is limited and may also need to accommodate generated output.
-
-```mermaid
-flowchart TD
-    P["Your prompt"] --> C["Available context"]
-    H["Relevant chat history"] --> C
-    S["Instructions and selected files"] --> C
-    T["Retrieved schema or tool results"] --> C
-    C --> M["LLM"]
-    M --> R["Response"]
-```
-
-The model cannot be assumed to see every table, file or previous conversation. AI applications may select, retrieve, summarize or omit information.
-
-Prefer the **relevant context**, not necessarily the entire repository or every log.
-
-### 4.3 Retrieval, grounding and RAG
-
-Suppose you want to understand a real table rather than the fictional one.
-
-| Concept | Meaning in simple English |
-|---|---|
-| **Retrieval** | Find relevant information, such as a schema or documentation, and make it available to the model. |
-| **Grounding** | Base the answer on that available information rather than unsupported assumptions. |
-| **RAG** (Retrieval-Augmented Generation) | An approach in which information is retrieved and supplied to a generative model to help answer a request. |
-
-```mermaid
-flowchart LR
-    Q["Question"] --> R["Retrieve relevant evidence"]
-    D["Schema / documentation"] --> R
-    R --> C["Question + retrieved evidence"]
-    C --> L["LLM"]
-    L --> A["Grounded answer"]
-```
-
-In Databricks, Unity Catalog metadata, table descriptions, code and run logs can provide useful context when the AI application has authorized access to them.
-
-In our experiment we supplied the schema manually; we did not build a retrieval system. RAG, retrieval or grounding can improve an answer, but the evidence and result still need verification.
-
----
-
-## 5. How do we get a reliable answer?
-
-### 5.1 Explain the task clearly
-
-An AI may generate a valid query that answers a different question from the one you intended.
-
-We will use four rows of synthetic device readings.
-
-| device_id | status |
-|---|---|
-| D1 | OK |
-| D1 | OK |
-| D2 | OK |
-| D3 | FAIL |
-
-**Question:** How many different devices reported an OK status at least once?
-
-- There are three rows with status OK.
-- Those rows represent only two distinct devices: D1 and D2.
-- Therefore, the correct result is **2**, not 3.
-
-### Try it — weak prompt vs precise prompt
-
-**Weak prompt**
-
-```text
-Write SQL to count successful devices. Do not run code or use tools.
-```
-
-The term "successful" is unclear. There is no schema and no rule explaining whether to count records or distinct devices.
-
-**Precise prompt** — start a fresh chat.
+Paste the following into your AI chat:
 
 ```text
 Act as a data engineering assistant.
-Write one read-only Databricks SQL SELECT query using exactly
-these inline VALUES, with columns device_id and status:
 
-D1, OK
-D1, OK
-D2, OK
-D3, FAIL
+Explain this PySpark snippet in simple English:
 
-A successful device is a distinct device_id with at least one
-record where status equals 'OK'.
-Return one column named successful_devices.
-Do not create tables, use other data, execute code or use tools.
-Explain the counting logic and draft the query.
+from pyspark.sql import functions as F
+result = orders.agg(F.sum("amount").alias("total_amount"))
+
+Then modify it to include only records where status equals "Completed".
+Keep the answer short. Provide the modified code and one sentence
+explaining the change. Do not run code or use tools.
 ```
 
-Notice what we supplied.
+**Expected idea**
 
-| Prompt element | In our request |
-|---|---|
-| Role | Data engineering assistant |
-| Goal | Count successful devices |
-| Context | Four input rows and their column names |
-| Business rule | At least one OK record per distinct device |
-| Constraint | Read-only SQL; no execution, writes or external data |
-| Output | One named result column |
-| Acceptance criteria | The result must equal the independently calculated count of 2 |
+```python
+from pyspark.sql import functions as F
 
-We didn't put the expected answer in the prompt. We use it to check what comes back.
-
-### 5.2 Check the generated SQL
-
-Do not run a generated statement until you check that it is one read-only query using only the four supplied values. Use a **SQL cell** in the scratch notebook and attach available compute if needed.
-
-Reference solution:
-
-```sql
--- Inline synthetic values: no stored table is needed.
-WITH readings(device_id, status) AS (
-  SELECT * FROM VALUES
-    ('D1', 'OK'),
-    ('D1', 'OK'),
-    ('D2', 'OK'),
-    ('D3', 'FAIL')
+# Keep only completed orders, then calculate their total.
+result = (
+    orders.filter(F.col("status") == "Completed")
+          .agg(F.sum("amount").alias("total_amount"))
 )
--- Count unique IDs, not the number of successful records.
-SELECT COUNT(DISTINCT device_id) AS successful_devices
-FROM readings
-WHERE status = 'OK';
 ```
 
-Expected output:
+Different generated implementations may also be correct.
 
-| successful_devices |
-|---:|
-| 2 |
+**What did we experience?**
 
-Now compare the correct count with a plausible wrong query (same input):
+- The application sent our request to a trained language model.
+- The model used inference to generate the explanation and code.
+- The request and response were processed as tokens.
+- No actual DataFrame was accessed or executed.
 
-```sql
-WITH readings(device_id, status) AS (
-  SELECT * FROM VALUES
-    ('D1', 'OK'),
-    ('D1', 'OK'),
-    ('D2', 'OK'),
-    ('D3', 'FAIL')
-)
--- Mistake: counts matching records rather than unique devices.
-SELECT COUNT(*) AS successful_devices
-FROM readings
-WHERE status = 'OK';
-```
-
-| Query | Result | Meaning |
-|---|---:|---|
-| `COUNT(DISTINCT device_id)` | **2** | Correct: number of devices |
-| `COUNT(*)` | **3** | Incorrect for the requirement: number of records |
-
-Both queries can run without errors. Only one meets the requirement.
-
-If the AI-generated query is incorrect, explain the missed rule and ask Genie Code for a revised draft. Check the result again. If you can't run SQL, check the logic against the four input rows by hand.
-
-### 5.3 AI failure modes
-
-A **hallucination** is unsupported or false information presented as factual. For example, a model claims that a fictional table has a column named `last_updated` even though we have never supplied such a column.
-
-Not every incorrect response is a hallucination. The wrong count above is a business-logic error.
-
-| Problem | What it looks like | What to do |
-|---|---|---|
-| Missing context | Guesses a table or schema | Supply the actual definition |
-| Hallucination | Claims a nonexistent column is real | Check the schema or original evidence |
-| Misunderstanding | Counts rows instead of devices | State the precise rule |
-| Nondeterminism | Produces different implementations | Test actual behavior |
-| Prompt injection | Text inside a document tries to redirect the AI or override rules | Treat external content as data, not authorization |
-
-```mermaid
-flowchart LR
-    A["AI draft"] --> B["Review logic and constraints"]
-    B --> C["Test on known input"]
-    C --> D{"Matches acceptance criteria?"}
-    D -->|Yes| E["Ready for next step"]
-    D -->|No| F["Correct and retest"]
-    F --> B
-```
-
-A clear prompt improves the chances of good output. Testing tells us whether it is correct.
+**Data engineering relevance:** Explain unfamiliar code and draft a small transformation. Review it before use.
 
 ---
 
-## 6. From an AI answer to an AI agent
+## 3. Prompts, Context and Grounding
 
-### 6.1 Assistant vs agent
+### The concepts
 
-| Assistant-like interaction | Agentic interaction |
+| Concept | Meaning |
 |---|---|
-| Ask for an explanation of a query. | Ask it to investigate why a query failed. |
-| Receive an explanation or a code draft. | It can plan, inspect available evidence, use permitted tools and adjust its next step. |
-| You decide and perform the next action. | It can perform some approved steps toward the goal. |
+| **Prompt** | The question or instruction supplied to AI. |
+| **Context** | The relevant information available to AI when it handles a request: schema, rules, examples, code, history or retrieved evidence. |
+| **Context window** | The model's limited token budget for processing an interaction, including available input context and generated output, depending on the model. |
+| **Prompt engineering** | Making a request precise by providing an objective, relevant information, constraints and the desired output. |
+| **Retrieval** | Finding relevant information from an available source and supplying it to the model. |
+| **Grounding** | Basing the answer on supplied or retrieved evidence rather than unsupported assumptions. |
 
-These are patterns of interaction, not mutually exclusive types of products. Genie Code can both explain a simple question and perform agentic work when its capabilities, permissions and approvals allow it.
+```mermaid
+flowchart LR
+    A["Prompt: What should AI do?"] --> C["LLM"]
+    B["Context: What does it need to know?"] --> C
+    C --> D["Response"]
+```
 
-### 6.2 Understand the agent loop
+A model may understand SQL but does not automatically know our actual table names, column names or business definitions. A larger context window can help, but relevant context matters more than sending every file or log.
+
+### Activity — the same task without and with context
+
+Open a fresh chat for each prompt.
+
+**Prompt A — insufficient context**
+
+```text
+Write a SQL query to calculate recognized revenue from our orders.
+Explain any assumptions or missing information.
+Do not search, access external data, or run code.
+```
+
+The AI may ask for the schema or revenue definition, or draft a query based on assumptions. There is not enough information to determine the correct business calculation.
+
+**Prompt B — clear context**
+
+```text
+Act as a data engineering assistant.
+
+The fictional table orders contains three columns:
+- order_id: unique order identifier
+- status: order status (Completed, Cancelled, Pending)
+- amount: order amount
+
+Business rule: recognized revenue is the sum of amount for Completed
+orders only. Each record represents one order.
+
+Write one read-only SQL query to return recognized_revenue.
+Use these exact column names. Explain the logic in one sentence.
+Do not search, access external data, or execute code.
+```
+
+**Expected query**
+
+```sql
+SELECT SUM(amount) AS recognized_revenue
+FROM orders
+WHERE status = 'Completed';
+```
+
+**What improved?**
+
+| Prompt A | Prompt B |
+|---|---|
+| No known schema or revenue definition | Exact table, columns and business rule |
+| May require clarification | Can produce a grounded query |
+| Success is not defined | Clear expected calculation and result column |
+
+The underlying model did not need to be retrained. We supplied the relevant context.
+
+**Data engineering relevance:** Give AI the actual schema, business requirements and desired output before asking it to write code. In later lessons, we will retrieve context from systems automatically. Retrieval-Augmented Generation (RAG) is a broader topic we will cover separately.
+
+---
+
+## 4. Hallucination, Nondeterminism and Verification
+
+### The concepts
+
+| Concept | What is it? |
+|---|---|
+| **Hallucination** | An unsupported or false claim presented as factual, such as asserting that our table contains a nonexistent column. |
+| **Nondeterminism** | A response can vary between attempts even for the same prompt. Model settings, context and generation choices affect the result. |
+| **Acceptance criteria** | The conditions a result must satisfy before we accept it. |
+| **Verification** | Checking an answer against actual evidence or an independently calculated expected result. |
+
+Not all wrong code is a hallucination. A valid query using the wrong business rule is a logic error.
+
+### Activity — verify a business result
+
+Use this four-row synthetic dataset. It will be the same dataset used in Databricks.
+
+| order_id | status | amount |
+|---|---|---:|
+| O101 | Completed | 100 |
+| O102 | Completed | 150 |
+| O103 | Cancelled | 500 |
+| O104 | Pending | 200 |
+
+**Business rule:** Only completed orders contribute to recognized revenue.
+
+| Calculation | Expected result |
+|---|---:|
+| Sum of all order amounts | 950 |
+| Sum of completed order amounts | **250** |
+
+Consider this query:
+
+```sql
+SELECT SUM(amount) AS recognized_revenue
+FROM orders;
+```
+
+It may execute successfully, but it returns 950 instead of 250. This is a prepared example of incorrect business logic, regardless of whether the AI made a mistake in the previous activity.
+
+Paste this prompt:
+
+```text
+Review the following read-only SQL query against the business rule.
+
+Table orders (order_id, status, amount):
+O101, Completed, 100
+O102, Completed, 150
+O103, Cancelled, 500
+O104, Pending, 200
+
+Business rule: recognized revenue includes Completed orders only.
+
+Query:
+SELECT SUM(amount) AS recognized_revenue FROM orders;
+
+Calculate its actual result and the correct expected result.
+Identify the mistake and provide a corrected query.
+Use only the supplied data. Do not execute code or use tools.
+```
+
+**Expected observation:** The missing status filter is a logic error. The correct query returns 250.
+
+If AI instead claims that a column called `payment_status` exists in this table, that is an unsupported claim about the schema. Verify against the supplied three column names.
+
+If we repeat the prompts, the explanation or query structure may differ. The acceptance criteria remain unchanged.
+
+**Data engineering relevance:** A successful job does not prove that the dataset is correct. Validate business logic, grain, counts and totals independently.
+
+---
+
+## 5. AI Assistants, AI Agents and Tools
+
+### 5.1 Assistant and agent
+
+| AI assistant | AI agent |
+|---|---|
+| Helps answer a request or produce a draft. | Works towards a goal through multiple steps. |
+| Example: explain an error log. | Example: retrieve the log, inspect code, propose a fix and test it when authorized. |
+| The engineer decides what happens next. | The system may take permitted actions and use their results to decide the next step. |
+
+These are interaction patterns, not mutually exclusive products. An assistant may have tools, and an agent may require human approval.
+
+### 5.2 Planning, tools and observations
+
+| Concept | Meaning | Example |
+|---|---|---|
+| **Goal** | The result we want. | Diagnose a failed data pipeline. |
+| **Plan** | A sequence of proposed steps. | Inspect the log, schema and code. |
+| **Tool** | An available operation that the AI system can request. | Read a job log or query a table. |
+| **Tool call** | A request to perform that operation. | Fetch the failed job's log. |
+| **Observation** | The actual result of the tool call. | The returned error message. |
+| **Human-in-the-loop** | A person reviews or approves actions where required. | Approve a proposed code change. |
+| **Guardrail** | A constraint that limits actions. | No writes to production. |
 
 ```mermaid
 flowchart TD
-    G["Goal"] --> P["Plan next step"]
-    P --> T["Proposed tool call"]
-    T --> A{"Permitted and approved?"}
-    A -->|No| S["Stop / ask for guidance"]
-    A -->|Yes| O["Execute tool and observe result"]
-    O --> D{"Goal achieved?"}
-    D -->|No| P
-    D -->|Yes| R["Report result and evidence"]
+    A["Goal"] --> B["Plan a step"]
+    B --> C["Request permitted tool action"]
+    C --> D["Observe actual result"]
+    D --> E{"Goal achieved?"}
+    E -->|No| B
+    E -->|Yes| F["Report result"]
 ```
 
-| Term | Meaning | Example |
-|---|---|---|
-| **Goal** | What must be achieved | Find why a notebook failed |
-| **Plan** | Steps to achieve it | Read the error, inspect code, suggest a fix |
-| **Tool** | An external operation made available to the AI | Read a notebook or execute SQL |
-| **Tool call** | A request to use one of those operations | Read the output of a failed cell |
-| **Observation** | The result returned by the tool | The actual error message |
-| **Guardrail** | A limit controlling what may happen | No writes to production |
+### Activity — investigate a failed job
 
-A model can explain how to inspect an error, but a tool gives it access to the actual observed error.
-
-### Try it — see an agent's plan
+The following is a simplified, fictional job error.
 
 ```text
-A Python notebook failed with this error:
-ZeroDivisionError: division by zero
+Job: daily_revenue
+Task: calculate_revenue
+Status: FAILED
 
-Plan how to investigate the failure and verify a fix.
-For each step, distinguish reading evidence, proposing a change,
-running a test and applying a change. Explain which actual tool
-actions would need authorization.
-Do not use tools, execute code or modify any notebook.
+AnalysisException: UNRESOLVED_COLUMN: order_total
+Available columns: order_id, status, amount
 ```
 
-A reasonable plan identifies the failing expression, inspects the denominator and its inputs, clarifies the intended behavior for zero, proposes a fix and verifies normal and zero-denominator cases.
+**Prompt**
 
-You have seen a plan only. No tool was run.
+```text
+A Databricks job named daily_revenue failed.
 
-**Optional: see a real tool call.** Do this only if **Ask first** is on. Ask Genie Code to run `SELECT 10 + 5 AS total` in the isolated notebook, with no other actions. Review the exact proposed SQL and approve only the necessary read-only execution if it is clearly within scope. The observed result should be 15. Otherwise skip the execution. This shows the difference between a plan, a tool call and a real tool result.
+Task: calculate_revenue
+Error: UNRESOLVED_COLUMN: order_total
+Available columns: order_id, status, amount
 
-### 6.3 What is MCP?
+Explain the likely cause of the failure.
 
-**MCP (Model Context Protocol)** is a standard for connecting AI applications to external capabilities and context.
+Then propose a short investigation plan. For each step, state
+which evidence or tool you would need, and whether that step only
+reads information or changes something.
 
-For example, an authorized integration could expose a tool to look up a Git issue, retrieve a ticket description or read documentation. The model can request that tool; permissions and the surrounding system decide whether the action is allowed.
-
-```mermaid
-flowchart LR
-    A["AI application"] <-->|"MCP interface"| B["Tool / context provider"]
-    B --> G["Git repository"]
-    B --> T["Ticket system"]
-    B --> D["Documentation"]
+Do not access Databricks, run tools, or modify any resource.
+Distinguish what you know from the supplied log from what still
+needs to be verified.
 ```
 
-The picture shows what is possible. Your workspace may not have these connectors turned on. We will explore integrations and automation in later lessons where supported.
+**Expected observations**
 
-### 6.4 Where does this fit into data engineering?
+- The error suggests the code references a column absent from the available schema.
+- The likely candidate column is `amount`, but its business meaning must be confirmed.
+- A reasonable investigation starts by reading the failed task and relevant code.
+- A proposed fix must be reviewed and tested before deployment.
 
-| Engineering activity | How AI can help | What we still verify |
-|---|---|---|
-| Understand a requirement | Summarize and ask clarifying questions | Business rules |
-| Develop | Generate SQL, Python or pipeline code | Schema, grain and correctness |
-| Test | Suggest cases and draft tests | Independently decided expected results |
-| Deploy | Prepare changes and release steps | CI/CD, approvals and target environment |
-| Operate | Investigate logs and propose fixes | Evidence, safe recovery and production controls |
+The AI has generated a **plan**. It has not retrieved the actual job run or performed an agentic investigation.
 
-Permissions, human review, version control, testing and release controls still matter. Prompt instructions and auto-approval alone do not provide a security boundary.
+**Data engineering relevance:** AI can assist with investigation, testing and deployment preparation. Actual action requires appropriate tools, permissions and review. A prompt is not a security boundary.
 
 ---
 
-## 7. Check your understanding
+## 6. Business Context and Data Access
 
-1. Which Genie experience supports engineering development, which answers domain-specific business questions, and which is a business-user entry point?
-2. What is the difference between ordinary programming, predictive ML and Generative AI?
-3. What is an LLM? How are training and inference different?
-4. What is a token, and why is the context window limited?
-5. Why did supplying the sensor schema make the second prompt easier to answer? How can retrieval help when we do not have the schema?
-6. In our device example, why did both SQL queries work but return different results?
-7. What is a hallucination? Is every incorrect calculation a hallucination?
-8. What changes when an AI application starts using tools to achieve a goal? What role does MCP play?
+**Model knowledge** and **access to business data** are different.
 
-**Takeaway:** We are not learning AI merely to generate code. We are learning to provide context, guide actions and verify results. In the next lesson, we will apply these foundations to AI-assisted project planning.
+An LLM can know how to calculate revenue without knowing the values in our organization's actual orders table.
 
-## References
+### Activity — ask without providing live data
 
-- [Databricks — Genie Code](https://docs.databricks.com/aws/en/genie-code/)
-- [Databricks — Navigate Genie Code and manage approvals](https://docs.databricks.com/aws/en/genie-code/navigate-genie-code)
-- [Databricks — Genie Agents concepts](https://docs.databricks.com/aws/en/genie-agents/concepts)
-- [Databricks — Genie One](https://docs.databricks.com/aws/en/genie-one/)
-- [Databricks — Free Edition limitations](https://docs.databricks.com/aws/en/getting-started/free-edition-limitations)
+Open a fresh chat in the general-purpose AI application.
+
+```text
+What is the current recognized revenue in the actual orders
+table in my Databricks workspace?
+
+I have not supplied the data or business definition in this
+conversation. Do not use connected services or external tools.
+Only answer if you have sufficient evidence, otherwise tell me
+what information you need.
+```
+
+**Expected observation:** There is insufficient evidence to give a reliable actual revenue number.
+
+A general-purpose AI application can work with business data if we provide it or connect authorized tools. But real enterprise data changes over time and has access rules. We need an appropriate way to retrieve the current data and relevant business context.
+
+```mermaid
+flowchart TD
+    A["General language knowledge"] --> D["AI application"]
+    B["Authorized business context"] --> D
+    C["Permitted access to current data"] --> D
+    D --> E["Evidence-based business answer"]
+```
+
+This is where a Databricks-integrated AI experience becomes useful.
+
+---
+
+## 7. Databricks Genie
+
+### 7.1 The Genie family
+
+| Experience | Purpose |
+|---|---|
+| **Genie Code** | AI assistance and agentic development inside Databricks: write code, inspect workspace context and investigate technical problems. |
+| **Genie Agents** (formerly Genie Spaces) | Natural-language analytics over a curated business data domain. |
+| **Genie One** (formerly Databricks One) | An entry point for business users to explore authorized data, dashboards and AI experiences. |
+| **Genie ZeroOps** | Background AI-assisted investigation of supported operational issues and proposed fixes (Beta; workspace availability varies). |
+
+Today we use only Genie Code. The other experiences will be covered in the relevant lessons.
+
+### 7.2 Prepare the sample table
+
+Use an authorized learning workspace. Open a new **Python notebook**, attach available compute, and choose an existing catalog in which you can create a schema and table.
+
+Run the following cell once before the Databricks activity. Change the catalog and schema names to match your environment. `workspace` and `tg117_ai_l01_sp` are examples, not mandatory names.
+
+```python
+# Choose an existing catalog and a dedicated personal exercise schema.
+CATALOG = "workspace"       # Replace with your actual catalog name.
+SCHEMA = "tg117_ai_l01_sp"  # Choose a unique exercise schema.
+
+schema = f"`{CATALOG}`.`{SCHEMA}`"
+table = f"{schema}.`orders`"
+
+# Create the exercise schema and the four-row Delta table if absent.
+spark.sql(f"CREATE SCHEMA IF NOT EXISTS {schema}")
+
+spark.sql(f"""
+CREATE TABLE IF NOT EXISTS {table}
+USING DELTA
+COMMENT 'Synthetic Lesson 1 data. Recognized revenue is the sum of amount for Completed orders only. One row per order.'
+AS
+SELECT order_id, status, CAST(amount AS DECIMAL(10, 2)) AS amount
+FROM VALUES
+  ('O101', 'Completed', 100),
+  ('O102', 'Completed', 150),
+  ('O103', 'Cancelled', 500),
+  ('O104', 'Pending', 200)
+AS v(order_id, status, amount)
+""")
+
+# Show the qualified table name and verify the inserted data.
+print(f"Exercise table: {table}")
+spark.sql(f"SELECT * FROM {table} ORDER BY order_id").show()
+```
+
+**Expected output**
+
+| order_id | status | amount |
+|---|---|---:|
+| O101 | Completed | 100.00 |
+| O102 | Completed | 150.00 |
+| O103 | Cancelled | 500.00 |
+| O104 | Pending | 200.00 |
+
+The table comment contains our business definition. This is **metadata**: information describing the data. Confirm the description in Catalog Explorer before continuing.
+
+The setup does not overwrite an existing table. If the chosen table already exists with different data or metadata, use a fresh exercise schema rather than overwriting data. If you lack CREATE SCHEMA permission, use an authorized personal schema with a newly named table.
+
+### 7.3 Experience workspace-aware AI
+
+Open the Genie Code pane from the upper-right corner of the notebook. In the pane's **More → Settings → Actions**, select **Ask first** if available, and check that there are no always-allow overrides for this exercise.
+
+Start a fresh chat. Reference the exercise table with `@` if the UI provides table selection, or replace the placeholder below with the qualified table name printed by the setup.
+
+**Prompt A — retrieve relevant context**
+
+```text
+Use only the synthetic lesson table:
+<catalog>.<schema>.orders
+
+Inspect its metadata, column names and table description.
+What does recognized revenue mean for this table?
+If the definition is missing, ask me instead of guessing.
+
+Draft a single read-only SQL query to calculate recognized revenue.
+Do not execute the calculation yet or modify any resource.
+```
+
+Approve only clearly identified read-only metadata actions for the exercise table. Skip unrelated actions or writes.
+
+**Expected observations**
+
+- Genie Code may retrieve the table metadata through its available workspace tools.
+- The table description specifies the calculation.
+- The proposed query must use `status = 'Completed'`.
+
+If the table description is not automatically retrieved, ask Genie Code to inspect the metadata explicitly or paste the table description from Catalog Explorer. This still demonstrates grounding using relevant evidence; it is not proof of automatic retrieval.
+
+**Prompt B — verify with actual data**
+
+After reviewing the proposed SQL, send:
+
+```text
+Using only the exercise table and the business rule we just verified,
+execute the reviewed read-only SELECT query if a suitable tool is
+available. Return the recognized_revenue value and the SQL used.
+
+Do not modify any table, file, notebook or job.
+```
+
+Review the proposed action. Approve only the clearly identifiable read-only SQL operation on the synthetic table.
+
+If Genie Code only produces a draft or execution is unavailable, run the following reference query in a SQL cell yourself. Substitute the exact qualified table name.
+
+```sql
+SELECT SUM(amount) AS recognized_revenue
+FROM <catalog>.<schema>.orders
+WHERE status = 'Completed';
+```
+
+**Expected result**
+
+| recognized_revenue |
+|---:|
+| **250.00** |
+
+This number is the same independently verified answer from section 4. No model training was required.
+
+If Genie Code or suitable compute is unavailable, you can still compare the metadata, prompt and reference query to understand the concept. Live retrieval and query execution remain unpractised in that case.
+
+### 7.4 What changed?
+
+| General-purpose AI interaction | Databricks Genie Code interaction |
+|---|---|
+| We supplied the example schema and rules manually. | Relevant authorized workspace metadata can be retrieved. |
+| We supplied four records in the prompt. | A permitted SQL operation can query the actual exercise table. |
+| The model proposed a query or calculated from supplied data. | The application can use workspace tools and report observed results. |
+
+Both kinds of applications can use AI models and tools. Databricks Genie Code's value here is its integration with workspace context, data and permissions. It does not automatically know every business definition; the engineer must provide or validate that meaning.
+
+---
+
+## 8. Check your understanding
+
+1. What is the difference between training an LLM and using inference?
+2. What changed between the two revenue prompts in section 3?
+3. Why is 950 an incorrect revenue result even though the SQL executes successfully? Is that necessarily a hallucination?
+4. What is the difference between proposing a plan and performing an actual tool call?
+5. Why did the Databricks activity need table metadata and permissions? Did we train a new model?
+
+**Takeaway:** AI generates an answer using a model and available context. Tools can provide actual evidence and perform permitted actions. As data engineers, we remain responsible for verifying the result.
+
+---
+
+## Databricks references
+
+- [Create a Delta table from a query](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-table-using)
+- [Genie Code overview](https://docs.databricks.com/aws/en/genie-code/)
+- [Navigate Genie Code and review tool actions](https://docs.databricks.com/aws/en/genie-code/navigate-genie-code)
+- [Genie Agents](https://docs.databricks.com/aws/en/genie-agents/)
+- [Genie One](https://docs.databricks.com/aws/en/genie-one/)
+- [Genie ZeroOps](https://docs.databricks.com/aws/en/zeroops/)
